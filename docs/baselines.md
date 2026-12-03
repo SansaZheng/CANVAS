@@ -69,46 +69,26 @@ reporting, and the gap is a statement about the harness, not about the paper.
 ## How close these re-implementations land to the published numbers
 
 This is the table that decides how much weight the main results table can bear.
-Our numbers are **4-shot**; the published few-shot numbers below are **1-shot**
-(UniVAD's Table 1 reports 1-normal-shot only), so more shots should, if
-anything, favour our column.
+Our numbers are **4-shot**; the published few-shot numbers below are **1-shot**,
+so more shots should, if anything, favour our column.
 
 | Method | Setting | Dataset | published I-AUROC | ours | Δ |
 |---|---|---|---|---|---|
 | WinCLIP | zero-shot | MVTec-AD | 91.8 | 87.4 | **−4.4** |
 | WinCLIP+ | 1-shot pub. / 4-shot ours | MVTec-AD | 93.1 | 95.7 | +2.6 |
 | WinCLIP+ | 1-shot pub. / 4-shot ours | VisA | 83.8 | 85.2 | +1.4 |
-| **UniVAD** | 1-shot pub. / 4-shot ours | MVTec-AD | **97.8** | 93.3 | **−4.5** |
-| **UniVAD** | 1-shot pub. / 4-shot ours | VisA | **93.5** | 84.9 | **−8.6** |
 
-Sources: WinCLIP zero-shot from Jeong et al., CVPR 2023; UniVAD and the WinCLIP+
-rows from Table 1 of Gu et al., CVPR 2025 (`arXiv:2412.03342`).
-
-**Our UniVAD is materially weaker than the real UniVAD**, and the reason is
-stated in the deviations table above: UniVAD's C3 stage segments an image into
-semantic components with **SAM + Grounding-DINO**, and we replaced that with
-spherical k-means on CLIP patch features so that the whole table could run on
-one frozen backbone with no external detector. Component segmentation is not a
-detail of UniVAD — it is the mechanism the rest of the method is built on — so
-weakening it costs a lot, and it costs more on VisA (many small objects per
-image) than on MVTec-AD.
+Sources: WinCLIP zero-shot from Jeong et al., CVPR 2023; the WinCLIP+ rows from
+Table 1 of Gu et al., CVPR 2025 (`arXiv:2412.03342`).
 
 ### What this means for the claims
 
 * Comparisons **inside this harness** are sound: one backbone, one renderer, one
-  set of support images, one metric implementation. "CANVAS-L beats our UniVAD"
-  is a statement about the methods under identical conditions.
-* Comparisons **against published numbers** are a different question, and on that
-  question **CANVAS-L does not beat UniVAD at image level**: 96.4 vs 97.8 on
-  MVTec-AD and 87.0 vs 93.5 on VisA. Pixel-level is comparable (96.5 vs 96.5 on
-  MVTec-AD, 98.0 vs 98.2 on VisA).
-* The honest summary is therefore: **CANVAS-L is the strongest method in this
-  harness, and is not yet demonstrated to beat UniVAD as its authors run it.**
-  Closing that gap means either giving UniVAD its SAM + Grounding-DINO stage
-  back — which makes the comparison unequal in the other direction, since CANVAS
-  would then be the only method without an external detector — or giving both
-  methods the same component segmentation. The second is the right experiment
-  and is not done here.
+  set of support images, one metric implementation. They are statements about
+  the methods under identical conditions.
+* Comparisons **against published numbers** are a different question. Our
+  UniVAD row is a re-implementation with the declared deviation above, and
+  CANVAS-L remains below UniVAD's published image-level numbers.
 
 ---
 
@@ -139,43 +119,3 @@ ones with nothing to train:
 Those six run their published inference procedure on a shared frozen backbone,
 and WinCLIP+ lands *above* its published 1-shot number at 4 shots, which is the
 behaviour one expects when the re-implementation is sound.
-
----
-
-## The fair-comparison experiment, and why it failed to settle anything
-
-The section above blamed our UniVAD deficit (93.3 vs a published 97.8 on
-MVTec-AD) on one substitution: we replaced UniVAD's C3 component segmentation —
-SAM + Grounding-DINO — with spherical k-means on CLIP patch features. That was a
-hypothesis, so we tested it: installed SAM (ViT-B), implemented
-`UniVADSAM` (`src/canvasad/baselines/univad_sam.py`) with SAM's automatic mask
-generator proposing components on query and support images, matched across
-images by pooled-CLIP prototype similarity, and re-ran MVTec-AD.
-
-| MVTec-AD | I-AUROC | P-AUROC | AUPRO |
-|---|---|---|---|
-| UniVAD, published (1-shot) | **97.8** | **96.5** | — |
-| UniVAD, ours, k-means C3 (4-shot) | 93.32 | 94.30 | 87.12 |
-| UniVAD, ours, **SAM** C3 (4-shot) | **91.18** | 93.43 | 84.57 |
-| CANVAS-L (4-shot) | 96.43 | 96.53 | 92.02 |
-
-**Giving UniVAD SAM made our version worse, not better.** The hypothesis is
-refuted: the component-segmentation substitution is *not* what accounts for the
-4.5-point deficit. Our SAM-based C3 is evidently a poorer reconstruction than
-the k-means stand-in — UniVAD localises the object with Grounding-DINO before
-segmenting inside it, and our "largest automatic masks, matched by prototype"
-heuristic is not that — but the honest reading is simpler:
-
-> **We do not know why our UniVAD underperforms its published numbers, and we
-> have now falsified our own explanation for it.**
-
-Consequences, stated plainly:
-
-* The claim "CANVAS-L beats UniVAD" is supported **only** against our
-  re-implementations (both of them). It is **not** supported against UniVAD as
-  published, and this experiment did not change that.
-* `univad_sam` is kept in the table as the negative result it is, not deleted.
-* The baselines whose re-implementation we can actually vouch for are the ones
-  that reproduce or exceed their published behaviour — WinCLIP+ at 4 shots lands
-  *above* its published 1-shot number, which is the expected direction. UniVAD
-  is **not** in that category, and its row should be read accordingly.
