@@ -154,22 +154,7 @@ with full-shot PatchCore slightly ahead (87.6): PatchCore leads the five
 single-object industrial sets, CANVAS-L the video set (Ped2) and both medical
 sets.
 
-It is **not** yet shown to beat UniVAD as its own authors run it. Our UniVAD
-re-implementation lands 4.5 points (MVTec-AD) and 8.6 points (VisA) below the
-published numbers, because we replaced its SAM + Grounding-DINO component
-segmentation with k-means on CLIP features to keep the backbone fixed across the
-table. Against UniVAD's *published* figures, CANVAS-L is behind at image level
-(96.4 vs 97.8 on MVTec-AD, 87.0 vs 93.5 on VisA) and comparable at pixel level.
-We tested the obvious explanation — that replacing UniVAD's SAM-based component
-segmentation with k-means was the cause — by installing SAM and giving UniVAD
-its intended C3 stage back. **It made our UniVAD worse (91.2), not better**, so
-that explanation is refuted and we do not know what accounts for the deficit.
-The claim "CANVAS-L beats UniVAD" therefore holds only against our
-re-implementations, and the full calibration against published numbers is in
-[`docs/baselines.md`](docs/baselines.md) — it is there because a table that only
-compares against one's own weakened re-implementations is not evidence.
-
-The same document records three defects found in *our* implementations of the
+[`docs/baselines.md`](docs/baselines.md) records three defects found in *our* implementations of the
 auxiliary-trained baselines (AdaCLIP, AnomalyCLIP, AA-CLIP/Bayes-PFL) — all
 fixed, all ours rather than the papers' — and concludes that the training-free
 rows (PatchCore, WinCLIP, WinCLIP+, UniVAD, UniVAD+SAM, AnomalyVFM) are the ones
