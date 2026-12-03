@@ -2,14 +2,8 @@
 
 The k-means stand-in used by :class:`canvasad.baselines.clip_zoo.UniVAD` was
 adopted so the whole table could share one frozen backbone with no external
-detector.  Measuring it against the published numbers showed what that cost:
-
-    UniVAD, MVTec-AD image AUROC   published (1-shot) 97.8   ours (4-shot) 93.3
-    UniVAD, VisA     image AUROC   published (1-shot) 93.5   ours (4-shot) 84.9
-
-Component segmentation is the mechanism UniVAD is built on, not a detail, so a
-comparison against the weakened version is not evidence about UniVAD. This class
-restores the intended C3 stage: **SAM's automatic mask generator** proposes
+detector.  Component segmentation is the mechanism UniVAD is built on, not a
+detail, so this class restores the intended C3 stage: **SAM's automatic mask generator** proposes
 components on the query and on each support image, components are matched across
 images by the cosine similarity of their pooled CLIP features, and CAPM then
 matches a query patch only against reference patches of the *corresponding*

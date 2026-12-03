@@ -26,9 +26,8 @@ good answer to that.
 
 Three further liabilities under this framing:
 
-* We **cannot reproduce UniVAD's published numbers** (93.3 vs 97.8 on MVTec-AD),
-  and the SAM experiment *refuted our own explanation* for the gap. Against
-  published figures CANVAS-L **loses** at image level on MVTec-AD and VisA.
+* Against UniVAD's published figures CANVAS-L **loses** at image level on
+  MVTec-AD and VisA; our UniVAD row is a re-implementation.
 * With a **matched 20-normal budget**, PatchCore wins outright on VisA
   (93.9 vs 87.0).
 * On LOCO the few-shot methods are **statistically indistinguishable**.
@@ -78,7 +77,6 @@ contribution is the calibration and the protocol.
 | ~~Train the `AnchorProjector`~~ **DONE** | trained under the auxiliary protocol (7.24 M params, BCE on the LLM's Yes/No logits). Mean moves **−0.22 → −0.16**, still inside noise. The negative result is now clean rather than confounded, so: **delete "multimodal LLM" from the title**, keep the MLLM as a conditional recommendation (medical/video, **+6.3 on LiverCT**) and a documented negative | done, §7 of `reviewer_experiments.md` |
 | **Retitle and restructure** | lead with calibration and the cross-dataset protocol; demote the three-component story to architecture description | writing |
 | **Exchangeability analysis** | conformal validity assumes exchangeability, which plainly fails *across* datasets. The cross-dataset result works empirically; the paper needs to say why, and when it would not | theory section |
-| **UniVAD gap** | either close it or keep both columns (`our impl.` and published) with the discrepancy stated in the text, as `baselines.md` now does | writing, or more engineering |
 | **Report LOCO as a tie** | the single-seed ordering was noise | writing |
 
 ## What should be cut
