@@ -131,6 +131,11 @@ def main() -> int:
                          "equals --aux, so no method is evaluated on its own training set")
     ap.add_argument("--aux-alt", default="visa")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--conformal-wrap", action="store_true",
+                    help="give every baseline the same per-category conformal "
+                         "calibration CANVAS uses (same held-out normals, same "
+                         "calibrator); a full-shot method then holds those normals "
+                         "out of its memory. `score_raw` keeps the uncalibrated score.")
     args = ap.parse_args()
 
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
@@ -182,11 +187,16 @@ def main() -> int:
                         print("  !! no checkpoint at {} - running UNTRAINED".format(path),
                               flush=True)
                 full_shot = [x.strip() for x in args.full_shot_methods.split(",") if x.strip()]
+                wrapped = args.conformal_wrap and m not in ("canvas", "canvas_l")
+                if wrapped:
+                    from canvasad.baselines.conformal_wrap import ConformalWrapped
+                    model = ConformalWrapped(model)
                 res = evaluate_dataset(
                     model, d, k_shot=(-1 if m in full_shot else args.k_shot),
                     n_calib=args.n_calib, canvas_size=args.canvas_size,
                     categories=cats, max_per_category=args.max_per_category,
                     with_pro=not args.no_pro, seed=args.seed,
+                    calib_holdout_k=(args.k_shot if wrapped else 0),
                     progress=lambda s: print(s, flush=True))
                 res["method"] = m
                 res["aux_train"] = aux_used
@@ -206,6 +216,7 @@ def main() -> int:
                     "projector_ckpt": getattr(args, "projector_ckpt", None),
                 }
                 res["full_shot"] = m in full_shot
+                res["conformal_wrap"] = bool(wrapped)
                 save(res, os.path.join(args.out, m, tag + ".json"))
                 print("  MEAN " + "  ".join("{}={:.2f}".format(k, v)
                                             for k, v in res["mean"].items()), flush=True)

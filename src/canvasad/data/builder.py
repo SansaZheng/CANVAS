@@ -132,9 +132,15 @@ def _load_canvas(ds: ADDataset, ident: str) -> np.ndarray:
 
 
 def support_and_calib(ds: ADDataset, category: str, k_shot: int = 4,
-                      n_calib: int = 16, seed: int = 0
+                      n_calib: int = 16, seed: int = 0, holdout_k: int = 0
                       ) -> Tuple[List[np.ndarray], List[np.ndarray]]:
-    """Deterministic, disjoint (support, calibration) canvases from train/good."""
+    """Deterministic, disjoint (support, calibration) canvases from train/good.
+
+    ``holdout_k > 0`` matters only for a full-shot method (``k_shot < 0``): its
+    calibration set becomes the SAME images a ``holdout_k``-shot method calibrates
+    on, and they are removed from its support.  Without it a full-shot method has
+    no held-out normals left and would be calibrated on its own memory.
+    """
     pool = list(ds.normal_pool(category))
     if not pool:
         return [], []
@@ -143,6 +149,10 @@ def support_and_calib(ds: ADDataset, category: str, k_shot: int = 4,
     k = len(pool) if k_shot < 0 else min(k_shot, len(pool))
     sup_idx = idx[:k]
     cal_idx = idx[k:k + n_calib]
+    if k_shot < 0 and holdout_k > 0:
+        h = min(holdout_k, len(pool))
+        cal_idx = idx[h:h + n_calib]
+        sup_idx = np.concatenate([idx[:h], idx[h + n_calib:]])
     if len(cal_idx) == 0:                     # tiny pools: reuse support, and say so
         cal_idx = sup_idx
     sup = [_load_canvas(ds, pool[i]) for i in sup_idx]

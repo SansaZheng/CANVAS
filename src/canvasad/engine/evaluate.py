@@ -74,6 +74,7 @@ def evaluate_dataset(
     with_pro: bool = True,
     unified: bool = True,
     seed: int = 0,
+    calib_holdout_k: int = 0,
     progress: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     t0 = time.time()
@@ -114,7 +115,8 @@ def evaluate_dataset(
             idxs = sorted(keep)
         if not idxs:
             continue
-        sup, cal = support_and_calib(ds, cat, k_shot=k_shot, n_calib=n_calib, seed=seed)
+        sup, cal = support_and_calib(ds, cat, k_shot=k_shot, n_calib=n_calib, seed=seed,
+                                     holdout_k=calib_holdout_k)
         if not sup:
             if progress:
                 progress("  {}: no normal pool, skipped".format(cat))
@@ -164,7 +166,8 @@ def evaluate_dataset(
         "mean": summarize(per_cat),
         "n_samples": n_seen,
         "n_categories": len(per_cat),
-        "protocol": {"k_shot": k_shot, "n_calib": n_calib, "canvas_size": canvas_size,
+        "protocol": {"k_shot": k_shot, "n_calib": n_calib, "calib_holdout_k": calib_holdout_k,
+                     "canvas_size": canvas_size,
                      "pixel_grid": pixel_grid, "split": split, "seed": seed,
                      "max_per_category": max_per_category, "with_pro": with_pro},
         "seconds": round(time.time() - t0, 1),

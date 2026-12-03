@@ -61,6 +61,44 @@ def test_full_shot_uses_the_whole_pool():
     assert len(sup) == 37
 
 
+def test_full_shot_holdout_matches_the_few_shot_calibration_set():
+    """A calibrated full-shot baseline must calibrate on the SAME images the
+    4-shot methods do, and must not keep them in its memory."""
+    few_sup, few_cal = support_and_calib(_FakeDataset(200), "c", k_shot=4, n_calib=16, seed=0)
+    sup, cal = support_and_calib(_FakeDataset(200), "c", k_shot=-1, n_calib=16, seed=0,
+                                 holdout_k=4)
+    assert _ids(cal) == _ids(few_cal)
+    assert not (set(_ids(sup)) & set(_ids(cal)))
+    assert len(sup) == 200 - 16 and set(_ids(few_sup)) <= set(_ids(sup))
+
+
+def test_conformal_wrapper_keeps_ranking_and_raw_score():
+    """Wrapping a baseline must not change its per-category ranking (Prop. 3),
+    must expose the uncalibrated score, and must put normals on the p-value grid."""
+    from types import SimpleNamespace
+    from canvasad.baselines.conformal_wrap import ConformalWrapped
+    from canvasad.metrics import roc_auc
+
+    class _Inner:                      # score = mean pixel value, scaled per category
+        def fit_category(self, category, support, card, calib=()):
+            self.scale = {"a": 1.0, "b": 50.0}[category]
+        def predict(self, sample):
+            return {"score": float(sample.canvas.mean()) * self.scale, "map": None}
+
+    rng = np.random.default_rng(0)
+    w = ConformalWrapped(_Inner())
+    for cat in ("a", "b"):
+        calib = [np.full((1, 2, 2, 3), v) for v in rng.normal(0.0, 1.0, 16)]
+        w.fit_category(cat, [], {}, calib)
+        vals = np.concatenate([rng.normal(0.0, 1.0, 60), rng.normal(1.5, 1.0, 60)])
+        y = np.array([0] * 60 + [1] * 60)
+        outs = [w.predict(SimpleNamespace(canvas=np.full((1, 2, 2, 3), v), category=cat,
+                                          label=int(l), uid="t")) for v, l in zip(vals, y)]
+        raw = np.array([o["score_raw"] for o in outs]); cal = np.array([o["score"] for o in outs])
+        assert abs(roc_auc(y, raw) - roc_auc(y, cal)) < 1e-12
+        assert np.all((cal >= 0) & (cal < 1 + 1e-5)) and w.n_calib[cat] == 16
+
+
 def test_tiny_pool_falls_back_without_crashing():
     """With a pool of 4 there is nothing left for calibration; the fallback
     reuses the support set rather than silently producing an empty calibrator."""
