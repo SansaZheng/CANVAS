@@ -1,0 +1,16 @@
+# OS / Python
+.DS_Store
+__pycache__/
+*.pyc
+
+# Paper sources, PDFs, build tools and internal submission notes (120 MB, incl. a 51 MB binary)
+paper/
+
+# Internal documents: drafts, rebuttal preparation, planning reports
+docs/manuscript*.md
+docs/reviewer_experiments.md
+docs/*.pdf
+docs/*.html
+
+# Internal run log (server job chains)
+STATUS.md
